@@ -1,52 +1,53 @@
-# КЗП — Лабораторна робота № 5
+# КЗП — Лабораторна робота № 6
 
-Варіант 10, домен "Магазин техніки".
+Варіант 10, домен "Магазин техніки". Самостійний Python-етап (не залежить від Java-лаб 1-5).
 
-## Що нового порівняно з лабою 4
+## Що робить програма
 
-Застосунок більше не зберігає товари напряму у `List`, а описує власне
-збереження даних у CSV через рефлексію:
+Читає CSV з товарами, перетворює текстові поля на типізовані значення
+(`price: float`, `warranty: int`, `stock: int`), рахує підсумки (кількість,
+вартість залишку за категорією, суму цін) і записує детермінований текстовий
+звіт у файл.
 
-- `Repository<T>` — типобезпечне параметризоване сховище товарів.
-- `CsvColumn` — власна анотація (`@Retention(RUNTIME)`, `@Target(FIELD)`), що
-  позначає поля `Product`, які потрапляють у CSV.
-- `CsvExporter` — універсальний рефлексивний експортер: не знає про
-  `Product`, `Laptop` чи `Peripheral`, працює з будь-яким класом, поля якого
-  позначені `@CsvColumn` (проходить ланцюжок класів до `Object`, щоб знайти
-  успадковані поля).
-- `CsvParser` — читає CSV-документ машиною станів (а не `split(",")`),
-  коректно обробляючи поля в лапках, кому й перенесення рядка всередині них.
-- `DataStorageException` — власний виняток зі збереженою першопричиною
-  (`cause`), яким повідомляються помилки збереження/відновлення.
-- `ProductParser.fromFields(Map<String, String>)` — предметна логіка
-  відновлення товару зі стовпців CSV (це знає лише парсер, не експортер).
-- `Main` будує `Repository<Product>`, експортує його у `out/products.csv`,
-  читає файл назад і звіряє відновлені товари з початковими (round-trip).
+## Встановлення й запуск
 
-## Збірка і запуск
+```bash
+python -m venv .venv
+source .venv/Scripts/activate      # Windows (Git Bash); macOS/Linux: source .venv/bin/activate
+python -m pip install -e ".[dev]"
 
+python -m pytest
+ruff check .
+ruff format --check .
+
+python -m kzp_lab06.cli data/input.csv out/report.txt
+# або, після встановлення пакета, те саме через точку входу:
+kzp-lab06 data/input.csv out/report.txt
 ```
-./mvnw verify
-java -jar target/lab05.jar --input data/input.csv --output out/report.txt
-```
-
-Після запуску, крім `out/report.txt`, з'являється `out/products.csv` —
-CSV-експорт усього сховища, і в консолі видно результат round-trip перевірки.
 
 ## Структура проєкту
 
-- `src/main/java/ua/lpnu/kzp/Main.java` — читання файлу, звіт, збереження й round-trip.
-- `src/main/java/ua/lpnu/kzp/Repository.java` — параметризоване сховище `Repository<T>`.
-- `src/main/java/ua/lpnu/kzp/CsvColumn.java` — анотація стовпця CSV.
-- `src/main/java/ua/lpnu/kzp/CsvExporter.java` — універсальний рефлексивний експортер.
-- `src/main/java/ua/lpnu/kzp/CsvParser.java` — машина станів для читання CSV-документа.
-- `src/main/java/ua/lpnu/kzp/DataStorageException.java` — власний виняток предметної області.
-- `src/main/java/ua/lpnu/kzp/Product.java`, `Laptop.java`, `Peripheral.java`, `ProductKind.java` — ієрархія товарів (з лаби 3), поля `Product` анотовані `@CsvColumn`.
-- `src/main/java/ua/lpnu/kzp/ProductParser.java` — розбір вхідного CSV (`fromCsv`) і відновлення після round-trip (`fromFields`).
-- `src/main/java/ua/lpnu/kzp/ProductQueries.java` — функціональні запити через Stream API (з лаби 4).
-- `src/main/java/ua/lpnu/kzp/WarrantyStock.java` — record "гарантія + залишок".
-- `src/main/java/ua/lpnu/kzp/VersionInfo.java` — версія й номер збірки.
-- `src/test/java/ua/lpnu/kzp/` — модульні тести (JUnit 5).
+```
+src/kzp_lab06/
+├── __init__.py    # публічний мінімальний API
+├── errors.py      # DataError
+├── loader.py      # читання CSV і перетворення на типізовані записи
+├── analysis.py    # відбір, агрегування, summarize(*metrics, minimum_amount=0.0, **labels)
+├── reporting.py   # формування й запис текстового звіту
+└── cli.py         # аргументи командного рядка й межа обробки помилок
+tests/             # pytest: завантаження, аналіз, звіт, CLI
+data/input.csv     # вхідні дані (варіант 10)
+```
+
+## Формат CSV
+
+```
+name,category,price,warranty,stock
+Lenovo IdeaPad 3,Ноутбук,24999.0,24,5
+```
+
+Пошкоджений рядок (хибне число, відсутній стовпець, порожнє значення)
+перетворюється на `DataError` із номером рядка й назвою поля.
 
 ## Дотримання академічної доброчесності
 

@@ -1,0 +1,16 @@
+ua\lpnu\kzp\ProductQueries.class
+ua\lpnu\kzp\ProductParser.class
+ua\lpnu\kzp\Repository.class
+ua\lpnu\kzp\Laptop.class
+ua\lpnu\kzp\Product.class
+ua\lpnu\kzp\CsvColumn.class
+ua\lpnu\kzp\ProductParser$1.class
+ua\lpnu\kzp\DataStorageException.class
+ua\lpnu\kzp\VersionInfo.class
+ua\lpnu\kzp\Main.class
+ua\lpnu\kzp\CsvExporter.class
+ua\lpnu\kzp\Main$ParseResult.class
+ua\lpnu\kzp\ProductKind.class
+ua\lpnu\kzp\Peripheral.class
+ua\lpnu\kzp\CsvParser.class
+ua\lpnu\kzp\WarrantyStock.class
