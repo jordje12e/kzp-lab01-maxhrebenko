@@ -6,17 +6,27 @@ import java.util.Objects;
 /**
  * Абстрактний товар магазину техніки (варіант 10).
  *
- * <p>Лабораторна робота № 3: клас стає абстрактним базовим типом, від якого
- * успадковуються конкретні підтипи {@link Laptop} та {@link Peripheral}.
- * Кожен підтип по-своєму рахує вартість гарантійного обслуговування
- * ({@link #warrantyCost()}) - це приклад поліморфізму.</p>
+ * <p>Лабораторна робота № 5: поля позначені анотацією {@link CsvColumn},
+ * тому {@link CsvExporter} може записати їх у CSV рефлексією, не знаючи
+ * про існування конкретних підтипів {@link Laptop} та {@link Peripheral}.
+ * Кожен підтип по-різному рахує вартість гарантійного обслуговування
+ * ({@link #warrantyCost()}) - це приклад поліморфізму з лаби № 3.</p>
  */
 public abstract class Product {
 
+    @CsvColumn("Назва")
     private final String name;
+
+    @CsvColumn("Категорія")
     private final ProductKind kind;
+
+    @CsvColumn("Ціна")
     private final double price;
+
+    @CsvColumn("Гарантія")
     private final int warrantyMonths;
+
+    @CsvColumn("Залишок")
     private final int stock;
 
     /**

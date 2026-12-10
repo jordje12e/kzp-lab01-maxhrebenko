@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.DoubleSummaryStatistics;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,9 +17,12 @@ import java.util.Optional;
 /**
  * Консольна програма обробки товарів магазину техніки (варіант 10).
  *
- * <p>Лабораторна робота № 4: підсумкові показники та додаткові вибірки
- * тепер рахуються через Stream API ({@link ProductQueries}) замість
- * звичайних циклів.</p>
+ * <p>Лабораторна робота № 5: товари тепер зберігаються у параметризованому
+ * {@link Repository}, а не напряму у списку. Після побудови текстового
+ * звіту програма експортує сховище у CSV через рефлексивний {@link
+ * CsvExporter}, читає CSV назад через {@link CsvParser} і {@link
+ * ProductParser#fromFields}, і звіряє відновлені товари з початковими
+ * (round-trip).</p>
  */
 public final class Main {
 
@@ -55,6 +59,9 @@ public final class Main {
         String report = buildReport(lines);
         System.out.print(report);
         writeReport(output, report);
+
+        Path csvPath = output.resolveSibling("products.csv");
+        runPersistenceDemo(lines, csvPath);
     }
 
     /**
@@ -65,6 +72,16 @@ public final class Main {
      * @return готовий, відформатований текст звіту
      */
     static String buildReport(List<String> lines) {
+        ParseResult parsed = parseProducts(lines);
+
+        StringBuilder report = new StringBuilder();
+        appendBaseMetrics(report, parsed.products(), parsed.errors());
+        appendStreamQueries(report, parsed.products());
+        return report.toString();
+    }
+
+    /** Розбирає рядки у товари, збираючи помилки замість переривання обробки. */
+    private static ParseResult parseProducts(List<String> lines) {
         List<Product> products = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
@@ -76,11 +93,51 @@ public final class Main {
                 errors.add("Рядок %d: %s".formatted(lineNumber, exception.getMessage()));
             }
         }
+        return new ParseResult(products, errors);
+    }
 
-        StringBuilder report = new StringBuilder();
-        appendBaseMetrics(report, products, errors);
-        appendStreamQueries(report, products);
-        return report.toString();
+    /**
+     * Будує сховище товарів, експортує його у CSV, читає назад і звіряє
+     * результат round-trip перевіркою. Усі помилки збереження повідомляються
+     * користувачу, а не приховуються порожнім catch.
+     */
+    private static void runPersistenceDemo(List<String> lines, Path csvPath) {
+        Repository<Product> repository = new Repository<>();
+        parseProducts(lines).products().forEach(repository::add);
+
+        try {
+            CsvExporter.write(csvPath, Product.class, repository.all());
+
+            String csvText = Files.readString(csvPath, StandardCharsets.UTF_8);
+            List<Product> restored = restoreFromCsv(csvText);
+            boolean roundTripOk = repository.all().equals(restored);
+
+            System.out.printf("Товарів у сховищі: %d%n", repository.size());
+            System.out.printf("CSV експортовано: %s%n", csvPath);
+            System.out.printf("Round-trip успішний: %b%n", roundTripOk);
+        } catch (IOException | DataStorageException exception) {
+            System.out.printf("Не вдалося виконати CSV-експорт/імпорт: %s%n", exception.getMessage());
+        }
+    }
+
+    /** Читає CSV назад через {@link CsvParser} і відновлює товари за заголовком. */
+    private static List<Product> restoreFromCsv(String csvText) throws DataStorageException {
+        List<List<String>> rows = CsvParser.parseDocument(csvText);
+        List<Product> restored = new ArrayList<>();
+        if (rows.isEmpty()) {
+            return restored;
+        }
+
+        List<String> header = rows.get(0);
+        for (int rowIndex = 1; rowIndex < rows.size(); rowIndex++) {
+            List<String> row = rows.get(rowIndex);
+            Map<String, String> fields = new LinkedHashMap<>();
+            for (int column = 0; column < header.size() && column < row.size(); column++) {
+                fields.put(header.get(column), row.get(column));
+            }
+            restored.add(ProductParser.fromFields(fields));
+        }
+        return restored;
     }
 
     private static void appendBaseMetrics(StringBuilder report, List<Product> products, List<String> errors) {
@@ -141,7 +198,7 @@ public final class Main {
     }
 
     private static void printUsage() {
-        System.out.printf("Використання: java -jar lab04.jar [--help] [--version] "
+        System.out.printf("Використання: java -jar lab05.jar [--help] [--version] "
                 + "[--input <файл>] [--output <файл>]%n");
     }
 
@@ -154,12 +211,16 @@ public final class Main {
         return false;
     }
 
-    private static java.util.Optional<String> argumentValue(String[] args, String name) {
+    private static Optional<String> argumentValue(String[] args, String name) {
         for (int i = 0; i < args.length - 1; i++) {
             if (name.equals(args[i])) {
-                return java.util.Optional.of(args[i + 1]);
+                return Optional.of(args[i + 1]);
             }
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
+    }
+
+    /** Проміжний результат розбору вхідного CSV: коректні товари й повідомлення про помилки. */
+    private record ParseResult(List<Product> products, List<String> errors) {
     }
 }
